@@ -1,8 +1,5 @@
-"""SIGReg regularizer. TODO."""
+"""SIGReg regularizer."""
 import torch
-from torch import nn
-import torch.nn.functional as F
-from einops import rearrange
 
 class SIGReg(torch.nn.Module):
     """Sketch Isotropic Gaussian Regularizer (single-GPU!)"""

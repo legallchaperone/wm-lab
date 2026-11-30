@@ -1,0 +1,7 @@
+# Root eval / planning config.
+defaults:
+  - data: pusht
+  - planner: cem
+  - _self_
+
+ckpt_path: ???

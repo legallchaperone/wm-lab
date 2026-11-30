@@ -1,0 +1,13 @@
+# Root training config. Compose groups via CLI, e.g. `data=pusht model=lewm_vit`.
+defaults:
+  - data: pusht
+  - model: lewm_vit
+  - objective: jepa_mse
+  - regularizer: sigreg
+  - train: default
+  - _self_
+
+seed: 0
+wandb:
+  project: wm-lab
+  enabled: false

@@ -1,0 +1,6 @@
+# LeWM-style ViT encoder + MLP action encoder + AR transformer predictor. TODO
+encoder:
+  _target_: wm.models.encoders.hf_vit.HFViTEncoder
+  size: tiny
+  image_size: 224
+  patch_size: 14

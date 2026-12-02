@@ -1,1 +1,3 @@
-# JEPA latent MSE objective. TODO
+# JEPA latent MSE objective (le-wm pred_loss).
+_target_: wm.objectives.jepa_mse.JEPAMSE
+detach_target: false

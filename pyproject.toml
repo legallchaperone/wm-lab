@@ -33,3 +33,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Import from src/ directly; does not rely on the editable-install .pth file.
+pythonpath = ["src"]

@@ -1,2 +1,5 @@
-# SIGReg anti-collapse regularizer. TODO
-weight: 0.1
+# SIGReg anti-collapse regularizer (le-wm PushT defaults).
+_target_: wm.regularizers.sigreg.SIGRegRegularizer
+weight: 0.09
+knots: 17
+num_proj: 1024

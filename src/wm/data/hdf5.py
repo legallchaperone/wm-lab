@@ -135,7 +135,10 @@ class HDF5TrajectoryDataset(Dataset):
         g0 = int(self.ep_offset[self.clip_ep[idx]] + self.clip_start[idx])
         g1 = g0 + self.span
 
-        frames = torch.from_numpy(self._file()[self.obs_key][g0:g1:self.frameskip])
+        # One read per frame: h5py's strided hyperslab `[g0:g1:frameskip]` is ~70x slower
+        # (38 ms vs 0.5 ms per window on PushT) and starves the GPU.
+        col = self._file()[self.obs_key]
+        frames = torch.from_numpy(np.stack([col[g] for g in range(g0, g1, self.frameskip)]))
         if frames.ndim == 4 and frames.shape[-1] in (1, 3):
             frames = frames.permute(0, 3, 1, 2)  # [T, H, W, C] -> [T, C, H, W]
         out = {"obs": self.image_transform(frames)}

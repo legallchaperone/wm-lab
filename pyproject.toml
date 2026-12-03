@@ -12,6 +12,8 @@ dependencies = [
     "omegaconf",
     "wandb",
     "numpy",
+    "h5py>=3.16.0",
+    "hdf5plugin>=7.1.0",
 ]
 
 [project.optional-dependencies]

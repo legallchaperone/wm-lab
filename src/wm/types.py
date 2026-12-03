@@ -54,6 +54,11 @@ class Batch:
 
         return Batch(obs=move(self.obs), action=move(self.action), proprio=move(self.proprio))
 
+    def pin_memory(self) -> Batch:
+        """Called by DataLoader(pin_memory=True) worker threads."""
+        pin = lambda x: None if x is None else x.pin_memory()  # noqa: E731
+        return Batch(obs=pin(self.obs), action=pin(self.action), proprio=pin(self.proprio))
+
 
 @dataclass
 class LossOutput:

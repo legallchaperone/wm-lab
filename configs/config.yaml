@@ -7,7 +7,7 @@ defaults:
   - train: default
   - _self_
 
-seed: 0
+seed: 3072  # le-wm default (also seeds the train/val split)
 wandb:
   project: wm-lab
   enabled: false

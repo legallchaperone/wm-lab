@@ -37,7 +37,9 @@ wm-lab/
 │   ├── train.py              # Training entrypoint
 │   └── eval.py               # Evaluation / planning entrypoint
 └── tests/
-    └── test_smoke.py         # Fast CPU smoke test (shapes, forward/backward)
+    ├── test_smoke.py         # Fast CPU smoke test (shapes, forward/backward)
+    ├── test_train.py         # Data semantics on a synthetic .h5 + end-to-end training
+    └── test_parity.py        # Bit-exact parity with le-wm (needs LEWM_PATH)
 ```
 
 ## Quick Start
@@ -60,7 +62,15 @@ Verify shapes, forward pass, loss, and gradient flow on CPU in a few seconds:
 uv run pytest tests/test_smoke.py
 ```
 
-### 3. Train
+### 3. Data
+
+Training reads le-wm's HDF5 datasets (download from the
+[le-wm HuggingFace collection](https://huggingface.co/collections/quentinll/lewm), then
+`tar --zstd -xvf archive.tar.zst`). A dataset name such as `pusht_expert_train` is looked up as
+`$STABLEWM_HOME/<name>.h5` or `$STABLEWM_HOME/datasets/<name>.h5` (`STABLEWM_HOME` defaults to
+`~/.stable-wm`); or pass a file directly with `data.dataset.path=/path/to/file.h5`.
+
+### 4. Train
 
 ```bash
 # Default LeWM-style baseline
@@ -82,7 +92,7 @@ uv run python scripts/train.py \
     train.batch_size=128
 ```
 
-### 4. Evaluate / Plan
+### 5. Evaluate / Plan
 
 ```bash
 uv run python scripts/eval.py \

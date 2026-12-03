@@ -1,7 +1,19 @@
-# Root eval / planning config.
+# Root eval / planning config (le-wm config/eval/pusht.yaml).
 defaults:
   - data: pusht
   - planner: cem
   - _self_
 
 ckpt_path: ???
+seed: 42
+
+env:
+  name: swm/PushT-v1
+  history_size: 1
+  frame_skip: 1
+
+# Closed-loop eval from dataset: reset env to a dataset state, goal = state
+# goal_offset_steps later, succeed within eval_budget env steps.
+num_eval: 50
+goal_offset_steps: 25
+eval_budget: 50  # must be >= planner.horizon * planner.action_block

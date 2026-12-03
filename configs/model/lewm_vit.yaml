@@ -1,6 +1,53 @@
-# LeWM-style ViT encoder + MLP action encoder + AR transformer predictor. TODO
-encoder:
-  _target_: wm.models.encoders.vit.HFViTEncoder
-  size: tiny
-  image_size: 224
-  patch_size: 14
+# LeWM: ViT-tiny encoder + Embedder action encoder + AdaLN AR transformer + BN MLP heads.
+# Mirrors le-wm `train.py` model construction and `config/train/lewm.yaml` (PushT).
+# Build with `hydra.utils.instantiate(cfg.model.net)`.
+
+embed_dim: 192    # latent z dim (le-wm wm.embed_dim)
+hidden_dim: 192   # ViT hidden size; must match encoder.size (tiny=192, small=384, base=768)
+history_size: 3   # predictor context length (le-wm wm.history_size)
+
+net:
+  _target_: wm.models.lewm.LeWM
+  history_size: ${model.history_size}
+
+  encoder:
+    _target_: wm.models.encoders.vit.HFViTEncoder
+    size: tiny
+    image_size: ${data.img_size}
+    patch_size: 14
+
+  action_encoder:
+    _target_: wm.models.action_encoders.mlp.Embedder
+    input_dim: ${data.action_dim}
+    emb_dim: ${model.embed_dim}
+
+  predictor:
+    _target_: wm.models.predictors.ar_transformer.ARPredictor
+    num_frames: ${model.history_size}
+    input_dim: ${model.embed_dim}
+    hidden_dim: ${model.hidden_dim}
+    output_dim: ${model.hidden_dim}
+    depth: 6
+    heads: 16
+    mlp_dim: 2048
+    dim_head: 64
+    dropout: 0.1
+    emb_dropout: 0.0
+
+  projector:
+    _target_: wm.models.heads.MLP
+    input_dim: ${model.hidden_dim}
+    hidden_dim: 2048
+    output_dim: ${model.embed_dim}
+    norm_fn:
+      _target_: hydra.utils.get_class
+      path: torch.nn.BatchNorm1d
+
+  pred_proj:
+    _target_: wm.models.heads.MLP
+    input_dim: ${model.hidden_dim}
+    hidden_dim: 2048
+    output_dim: ${model.embed_dim}
+    norm_fn:
+      _target_: hydra.utils.get_class
+      path: torch.nn.BatchNorm1d

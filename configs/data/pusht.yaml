@@ -1,1 +1,26 @@
-# PushT offline trajectories. TODO
+# PushT offline expert trajectories (le-wm config/train/data/pusht.yaml).
+
+name: pusht_expert_train
+frameskip: 5
+# Window length T = history_size + num_preds = 3 + 1. Keep in sync with model.history_size
+# (the trainer checks).
+num_steps: 4
+img_size: 224
+# Effective action dim fed to the action encoder = frameskip * raw PushT action dim (2).
+# le-wm reads this from the dataset at runtime; the trainer checks it against the file.
+action_dim: 10
+
+dataset:
+  _target_: wm.data.hdf5.HDF5TrajectoryDataset
+  # A dataset name is looked up as $STABLEWM_HOME/<name>.h5 or
+  # $STABLEWM_HOME/datasets/<name>.h5 (STABLEWM_HOME defaults to ~/.stable-wm);
+  # an explicit .h5 path also works, e.g. data.dataset.path=/data/pusht_expert_train.h5
+  path: ${data.name}
+  num_steps: ${data.num_steps}
+  frameskip: ${data.frameskip}
+  img_size: ${data.img_size}
+  obs_key: pixels
+  action_key: action
+  # le-wm also loads + normalizes `proprio` and `state`, but LeWM never consumes them.
+  # Set to `proprio` to return it in Batch.proprio (e.g. for probing).
+  proprio_key: null

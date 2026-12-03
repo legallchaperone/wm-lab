@@ -1,3 +1,29 @@
-# Trainer defaults. TODO
-lr: 1e-4
-batch_size: 64
+# Trainer defaults (le-wm config/train/lewm.yaml).
+
+max_epochs: 100
+max_steps: null          # optional cap on optimizer steps (debugging); also shortens the LR schedule
+batch_size: 128
+num_workers: 6
+prefetch_factor: 3
+train_split: 0.9
+precision: bf16          # bf16 autocast (Lightning "bf16" == "bf16-mixed"); `fp32` disables it
+grad_clip: 1.0           # max global grad norm; null disables
+device: auto             # auto | cuda | mps | cpu
+
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 5e-5
+  weight_decay: 1e-3
+
+# stable_pretraining LinearWarmupCosineAnnealingLR defaults (spt 0.1.8): linear warmup
+# from 0 over 1% of the total optimizer steps, then cosine to 0. Stepped every
+# optimizer step (spt uses manual optimization, so le-wm's `interval: epoch` is a no-op).
+scheduler:
+  name: linear_warmup_cosine
+  warmup_frac: 0.01
+
+log_every: 50            # optimizer steps between train metric logs
+limit_val_batches: null  # cap validation batches per epoch (null = full val set)
+ckpt_every_epochs: 1     # writes checkpoints/epoch_N.pt and checkpoint.pt (latest)
+resume: null             # path to a checkpoint.pt to resume from (epoch boundary)

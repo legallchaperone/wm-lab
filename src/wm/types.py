@@ -1,7 +1,9 @@
 """Typed tensor contracts shared across data, models, objectives and planners.
 
 Conventions:
-    obs:     [B, T, C, H, W]      float, already normalized (no dtype casts inside models)
+    obs:     [B, T, C, H, W]      float, already normalized (no dtype casts inside models);
+                                  data loaders may carry raw uint8 until the trainer's
+                                  `prepare_batch` normalizes on device
     action:  [B, T - 1, A]        action[:, t] transitions obs[:, t] -> obs[:, t + 1]
     proprio: [B, T, P] optional   proprioceptive state aligned with obs
     z:       [B, T, *latent_shape] latent states, e.g. [B, T, D] or [B, T, N, D]

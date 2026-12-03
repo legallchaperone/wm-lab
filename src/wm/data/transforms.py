@@ -25,11 +25,24 @@ class ImageTransform:
         self.mean = torch.tensor(mean, dtype=torch.float32).view(1, -1, 1, 1)
         self.std = torch.tensor(std, dtype=torch.float32).view(1, -1, 1, 1)
 
-    def __call__(self, frames: Tensor) -> Tensor:
+    def needs_resize(self, frames: Tensor) -> bool:
+        return min(frames.shape[-2:]) != self.size
+
+    def normalize(self, frames: Tensor) -> Tensor:
+        """uint8 [..., C, H, W] -> float32 ImageNet-normalized, on `frames`' device.
+
+        Lets data workers ship raw uint8 (4x less IPC) and normalize on the GPU; the
+        math is identical to the first half of `__call__`.
+        """
         if frames.dtype != torch.uint8:
             raise TypeError(f"expected uint8 frames, got {frames.dtype}")
-        x = frames.to(torch.float32).div_(255.0)
-        x = (x - self.mean) / self.std
+        shape = (1,) * (frames.ndim - 3) + (-1, 1, 1)
+        mean = self.mean.view(shape).to(frames.device)
+        std = self.std.view(shape).to(frames.device)
+        return (frames.to(torch.float32).div_(255.0) - mean) / std
+
+    def __call__(self, frames: Tensor) -> Tensor:
+        x = self.normalize(frames)
         h, w = x.shape[-2:]
         short, long = min(h, w), max(h, w)
         if short != self.size:

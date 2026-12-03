@@ -24,3 +24,5 @@ dataset:
   # le-wm also loads + normalizes `proprio` and `state`, but LeWM never consumes them.
   # Set to `proprio` to return it in Batch.proprio (e.g. for probing).
   proprio_key: null
+  # Ship uint8 frames from workers and normalize on the GPU (identical math, 4x less IPC).
+  defer_normalize: true

@@ -50,6 +50,8 @@ def resolve_dataset_path(name_or_path: str | os.PathLike, root: str | None = Non
 class HDF5TrajectoryDataset(Dataset):
     """Fixed-length trajectory windows -> dict(obs [T, C, H, W], action [T - 1, A'], proprio?).
 
+    `obs` is normalized float32, or raw uint8 with `defer_normalize` (see below).
+
     Args:
         path: .h5 file or dataset name (see `resolve_dataset_path`).
         num_steps: T, observations per window (le-wm: history_size + num_preds).
@@ -58,6 +60,10 @@ class HDF5TrajectoryDataset(Dataset):
         obs_key / action_key: column names.
         proprio_key: optional low-dim state column returned as `proprio` (normalized).
         root: dataset root used when `path` is a name.
+        defer_normalize: when frames need no resize, return them as raw uint8 and let the
+            consumer apply `image_transform.normalize` on device (the trainer does). Cuts
+            worker->main IPC 4x; at 224px x T=4 x B=128 the float32 path caps the loader
+            well below GPU speed.
     """
 
     def __init__(
@@ -70,6 +76,7 @@ class HDF5TrajectoryDataset(Dataset):
         action_key: str = "action",
         proprio_key: str | None = None,
         root: str | None = None,
+        defer_normalize: bool = False,
     ):
         super().__init__()
         self.path = resolve_dataset_path(path, root)
@@ -78,6 +85,7 @@ class HDF5TrajectoryDataset(Dataset):
         self.span = num_steps * frameskip
         self.obs_key, self.action_key, self.proprio_key = obs_key, action_key, proprio_key
         self.image_transform = ImageTransform(img_size)
+        self.defer_normalize = defer_normalize
         self._h5: h5py.File | None = None
 
         with h5py.File(self.path, "r") as f:
@@ -141,7 +149,10 @@ class HDF5TrajectoryDataset(Dataset):
         frames = torch.from_numpy(np.stack([col[g] for g in range(g0, g1, self.frameskip)]))
         if frames.ndim == 4 and frames.shape[-1] in (1, 3):
             frames = frames.permute(0, 3, 1, 2)  # [T, H, W, C] -> [T, C, H, W]
-        out = {"obs": self.image_transform(frames)}
+        if self.defer_normalize and not self.image_transform.needs_resize(frames):
+            out = {"obs": frames}  # uint8; normalized on device by the consumer
+        else:
+            out = {"obs": self.image_transform(frames)}
 
         action = self._lowdim(self.action_key, g0, g1, 1)  # [span, A], normalized
         action = action.reshape(self.num_steps, -1)[:-1]  # [T - 1, frameskip * A]

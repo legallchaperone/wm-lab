@@ -72,6 +72,14 @@ def build_dataloaders(cfg: DictConfig, device: torch.device):
     return dataset, train_loader, val_loader
 
 
+def prepare_batch(batch: Batch, device: torch.device, image_transform) -> Batch:
+    """Move to device and finish image normalization deferred by the dataset (uint8 obs)."""
+    batch = batch.to(device, non_blocking=True)
+    if batch.obs.dtype == torch.uint8:
+        batch.obs = image_transform.normalize(batch.obs)
+    return batch
+
+
 def compute_losses(model, objective, regularizer, batch: Batch) -> tuple[torch.Tensor, dict]:
     z = model.encode(batch.obs)  # [B, T, D], shared by objective and regularizer
     pred = objective(model, z, batch)
@@ -81,13 +89,14 @@ def compute_losses(model, objective, regularizer, batch: Batch) -> tuple[torch.T
 
 
 @torch.no_grad()
-def evaluate(model, objective, regularizer, loader, device, autocast, max_batches=None) -> dict:
+def evaluate(model, objective, regularizer, loader, device, autocast, max_batches=None,
+             image_transform=None) -> dict:
     model.eval()
     totals, n = {}, 0
     for i, batch in enumerate(loader):
         if max_batches is not None and i >= max_batches:
             break
-        batch = batch.to(device, non_blocking=True)
+        batch = prepare_batch(batch, device, image_transform)
         with autocast():
             _, metrics = compute_losses(model, objective, regularizer, batch)
         for k, v in metrics.items():
@@ -157,7 +166,7 @@ def train(cfg: DictConfig, out_dir: str | Path | None = None) -> dict:
         for batch in train_loader:
             if step >= total_steps:
                 break
-            batch = batch.to(device, non_blocking=True)
+            batch = prepare_batch(batch, device, dataset.image_transform)
             with autocast():
                 loss, step_metrics = compute_losses(model, objective, regularizer, batch)
             if not torch.isfinite(loss):
@@ -178,7 +187,7 @@ def train(cfg: DictConfig, out_dir: str | Path | None = None) -> dict:
                 logger.log(metrics, step)
 
         val = evaluate(model, objective, regularizer, val_loader, device, autocast,
-                       max_batches=tc.limit_val_batches)
+                       max_batches=tc.limit_val_batches, image_transform=dataset.image_transform)
         logger.log(val, step)
         metrics.update(val)
 

@@ -119,6 +119,23 @@ def test_image_transform_resizes_shorter_side():
     torch.testing.assert_close(same, expected)
 
 
+def test_defer_normalize_matches_eager(h5_path):
+    from wm.engine.trainer import prepare_batch
+
+    eager, lazy = _ds(h5_path), _ds(h5_path, defer_normalize=True)
+    idx = [0, 5, len(eager) - 1]
+    a = collate_batch([eager[i] for i in idx])
+    b = collate_batch([lazy[i] for i in idx])
+    assert b.obs.dtype == torch.uint8 and a.obs.dtype == torch.float32
+    b = prepare_batch(b, torch.device("cpu"), lazy.image_transform)
+    torch.testing.assert_close(b.obs, a.obs, rtol=0, atol=1e-6)
+    torch.testing.assert_close(b.action, a.action)
+    # frames that need resizing fall back to the eager float path
+    resized = HDF5TrajectoryDataset(str(h5_path), num_steps=T, frameskip=FS, img_size=14,
+                                    defer_normalize=True)[0]["obs"]
+    assert resized.dtype == torch.float32 and resized.shape[-1] == 14
+
+
 def test_dataset_pickles_without_open_handle(h5_path):
     ds = _ds(h5_path)
     ds[0]  # opens the file lazily

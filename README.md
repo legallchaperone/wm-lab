@@ -92,13 +92,21 @@ uv run python scripts/train.py \
     train.batch_size=128
 ```
 
-### 5. Evaluate / Plan
+### 5. Evaluate / Plan (PushT closed-loop, le-wm protocol)
+
+Needs the PushT simulator (`stable-worldmodel==0.1.1`, as le-wm) and the dataset's
+`state` column; 50 episodes, goal 25 steps ahead, 50-step budget, CEM 300x30.
 
 ```bash
-uv run python scripts/eval.py \
-    ckpt_path=outputs/latest/checkpoint.pt \
-    planner=cem
+uv sync --extra eval
+uv run python scripts/eval.py ckpt_path=outputs/latest/checkpoint.pt     # wm-lab checkpoint
+# data.name picks the .h5 under $STABLEWM_HOME, e.g. the rechunked molab copy:
+uv run python scripts/eval.py ckpt_path=... data.name=pusht_expert_train_f1
+# released le-wm weights (HF quentinll/lewm-pusht weights.pt) load directly too:
+uv run python scripts/eval.py ckpt_path=~/.stable-wm/hf_pusht/weights.pt
 ```
+
+Results (success rate, per-episode outcomes) go to `results.json` in the run dir.
 
 ## Tensor Conventions
 

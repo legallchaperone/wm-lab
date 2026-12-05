@@ -18,6 +18,16 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
+# PushT closed-loop eval (scripts/eval.py). Pinned: le-wm's eval assumes this release.
+eval = [
+    "stable-worldmodel==0.1.1",
+    "gymnasium",
+    "pygame",
+    "pymunk",
+    "shapely",
+    "opencv-python-headless",
+    "imageio>=2.38.2",
+]
 
 [build-system]
 requires = ["hatchling"]

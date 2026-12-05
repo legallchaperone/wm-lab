@@ -64,10 +64,12 @@ class ColumnNormalizer:
         self.std = std
 
     @classmethod
-    def fit(cls, column: np.ndarray) -> ColumnNormalizer:
+    def fit(cls, column: np.ndarray, unbiased: bool = True) -> ColumnNormalizer:
+        """`unbiased=False` gives sklearn StandardScaler stats (le-wm eval-time actions)."""
         data = torch.from_numpy(np.asarray(column)).reshape(len(column), -1)
         data = data[~torch.isnan(data).any(dim=1)]
-        return cls(data.mean(0, keepdim=True).clone(), data.std(0, keepdim=True).clone())
+        std = data.std(0, keepdim=True, correction=1 if unbiased else 0)
+        return cls(data.mean(0, keepdim=True).clone(), std.clone())
 
     def __call__(self, x: Tensor) -> Tensor:
         return ((x - self.mean) / self.std).float()

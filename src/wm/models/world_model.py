@@ -57,12 +57,19 @@ class WorldModel(nn.Module, ABC):
 
         Differentiable w.r.t. `action` (no `no_grad` here, for gradient-based planners).
         """
-        z = self.encode(obs)
+        return self.rollout_latent(self.encode(obs), action)
+
+    def rollout_latent(self, z: Tensor, action: Tensor) -> Tensor:
+        """`rollout` from already-encoded history z [B, H, *latent_shape].
+
+        Lets planners encode the observation once and expand it over candidates
+        instead of re-running the encoder for every sample.
+        """
         h = z.size(1)
         k = action.size(1) - h + 1
         if action.size(0) != z.size(0) or k < 1:
             raise ValueError(
-                f"action {tuple(action.shape)} incompatible with obs history {tuple(obs.shape)}: "
+                f"action {tuple(action.shape)} incompatible with history {tuple(z.shape)}: "
                 "expected [B, H + K - 1, A] with K >= 1"
             )
 

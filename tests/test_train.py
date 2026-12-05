@@ -17,7 +17,7 @@ from hydra import compose, initialize
 
 from wm.data.hdf5 import HDF5TrajectoryDataset, collate_batch, resolve_dataset_path
 from wm.data.transforms import IMAGENET_MEAN, IMAGENET_STD, ColumnNormalizer, ImageTransform
-from wm.engine.checkpoint import load_checkpoint
+from wm.engine.checkpoint import load_checkpoint, load_model_weights
 from wm.engine.trainer import build_scheduler, train, warmup_cosine_factor
 
 EP_LEN = [30, 12, 25]  # the 12-step episode is shorter than span = 4 * 5 and must be skipped
@@ -201,6 +201,11 @@ def test_train_end_to_end(h5_path, tmp_path, precision):
 
     state = load_checkpoint(tmp_path / "checkpoint.pt")
     assert state["step"] == 5 and state["epoch"] == 2
+
+    # Inference loading: rebuilt from the saved cfg alone, weights_only=True, strict.
+    model = load_model_weights(tmp_path / "checkpoint.pt")
+    for k, v in model.state_dict().items():
+        torch.testing.assert_close(v, state["model"][k], rtol=0, atol=0)
     assert (tmp_path / "checkpoints" / "epoch_1.pt").exists()
 
 

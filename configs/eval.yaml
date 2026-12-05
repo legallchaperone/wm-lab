@@ -1,19 +1,29 @@
 # Root eval / planning config (le-wm config/eval/pusht.yaml).
+#   uv run python scripts/eval.py ckpt_path=/path/to/checkpoint.pt
+#   uv run python scripts/eval.py ckpt_path=/path/to/lewm-pusht/weights.pt   # released le-wm
 defaults:
   - data: pusht
+  - model: lewm_vit   # used for raw le-wm weights; wm-lab checkpoints carry their own cfg
   - planner: cem
   - _self_
 
 ckpt_path: ???
 seed: 42
+device: auto
 
 env:
   name: swm/PushT-v1
-  history_size: 1
-  frame_skip: 1
+  history_size: 1   # frames given to the planner (le-wm PlanConfig.history_len); only 1 supported
+  resolution: 224
 
 # Closed-loop eval from dataset: reset env to a dataset state, goal = state
 # goal_offset_steps later, succeed within eval_budget env steps.
 num_eval: 50
 goal_offset_steps: 25
 eval_budget: 50  # must be >= planner.horizon * planner.action_block
+state_key: state
+save_video: false  # write episode frames to frames.npz in the run dir
+
+hydra:
+  run:
+    dir: outputs/eval/${now:%Y-%m-%d_%H-%M-%S}

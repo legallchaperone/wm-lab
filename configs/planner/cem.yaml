@@ -1,11 +1,14 @@
 # CEM planner (le-wm config/eval/solver/cem.yaml + plan_config in config/eval/pusht.yaml).
-# TODO: add `_target_` once wm.planners.cem is implemented.
-
+# `model` and `action_dim` are filled in by scripts/eval.py.
+_target_: wm.planners.cem.CEMPlanner
 num_samples: 300
 n_steps: 30        # CEM iterations
 topk: 30           # elites per iteration
 var_scale: 1.0     # initial std of the action distribution
+horizon: 5         # planned steps (each step is one action block)
+batch_size: null   # envs planned jointly; null = all (lower it if memory is tight)
+seed: ${seed}
 
-horizon: 5           # planned steps (each step is one action block)
+# MPC settings (not CEMPlanner args)
 action_block: 5      # raw env actions per planned step (= data.frameskip)
 receding_horizon: 5  # steps executed before replanning

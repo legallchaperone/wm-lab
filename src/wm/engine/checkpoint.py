@@ -58,3 +58,35 @@ def load_checkpoint(
     if scheduler is not None and state.get("scheduler") is not None:
         scheduler.load_state_dict(state["scheduler"])
     return state
+
+
+def load_model_weights(path: str | Path, model_cfg=None, map_location="cpu") -> nn.Module:
+    """Build a world model and load weights for inference.
+
+    Accepts either a wm-lab training checkpoint (`{"model": ..., "cfg": ...}`; the model
+    is rebuilt from its saved config, `model_cfg` is only a fallback) or a raw le-wm
+    `JEPA` state_dict (HF `weights.pt` / `<name>_weight.ckpt`), which is converted
+    with `convert_lewm_state_dict` and loaded into `model_cfg.net`. Loads strictly.
+    """
+    from hydra.utils import instantiate
+
+    from wm.compat.lewm import convert_lewm_state_dict, is_lewm_state_dict
+
+    state = torch.load(path, map_location=map_location, weights_only=True)
+    if "model" in state and isinstance(state["model"], dict):
+        saved = (state.get("cfg") or {}).get("model")
+        if saved is None and model_cfg is None:
+            raise ValueError(f"{path} has no saved cfg; pass model_cfg")
+        net_cfg = saved["net"] if saved is not None else model_cfg.net
+        sd = state["model"]
+    else:
+        sd = state.get("state_dict", state)
+        if not is_lewm_state_dict(sd):
+            raise ValueError(f"{path}: neither a wm-lab checkpoint nor a le-wm state_dict")
+        if model_cfg is None:
+            raise ValueError("a le-wm state_dict needs model_cfg to build the model")
+        net_cfg = model_cfg.net
+        sd = convert_lewm_state_dict(sd)
+    model = instantiate(net_cfg)
+    model.load_state_dict(sd, strict=True)
+    return model

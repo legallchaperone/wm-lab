@@ -125,3 +125,31 @@ def test_convert_lightning_checkpoint_keys():
     sd = {"model.encoder.a": torch.zeros(1), "model.predictor.b": torch.zeros(1),
           "sigreg.t": torch.zeros(1)}
     assert set(convert_lewm_state_dict(sd)) == {"encoder.vit.a", "predictor.b"}
+
+
+def test_planning_cost_matches_get_cost(pair):
+    """CEM cost (encode once + rollout_latent + latent_goal_mse) == le-wm JEPA.get_cost."""
+    from einops import rearrange, repeat
+
+    from wm.planners.costs import latent_goal_mse
+
+    ref, mine = pair
+    ref.eval()
+    mine.eval()
+    b, s, horizon = 1, 6, 5  # le-wm's criterion only broadcasts with solver batch_size=1
+    torch.manual_seed(7)
+    pixels = torch.randn(b, 1, 3, IMG, IMG)
+    goal = torch.randn(b, 3, IMG, IMG)
+    cand = torch.randn(b, s, horizon, ACTION_DIM)
+    info = {
+        "pixels": repeat(pixels, "b ... -> b s ...", s=s),
+        "goal": repeat(goal, "b ... -> b s 1 ...", s=s),
+        "action": torch.zeros(b, s, 1, ACTION_DIM),
+    }
+    with torch.no_grad():
+        ref_cost = ref.get_cost(info, cand)
+        z = repeat(mine.encode(pixels), "b ... -> (b s) ...", s=s)
+        zg = repeat(mine.encode(goal.unsqueeze(1))[:, 0], "b ... -> (b s) ...", s=s)
+        act = rearrange(cand, "b s t a -> (b s) t a")
+        cost = latent_goal_mse(mine.rollout_latent(z, act), zg).view(b, s)
+    torch.testing.assert_close(cost, ref_cost, rtol=1e-5, atol=1e-5)
